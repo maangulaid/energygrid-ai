@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: stg_eia_region_data
+    description: Latest version of each EIA-930 region-data record, hour-beginning UTC.
+    columns:
+      - name: respondent
+        tests: [not_null]
+      - name: timestamp_utc
+        tests: [not_null]
+      - name: type
+        tests:
+          - accepted_values:
+              values: ["D", "DF", "NG", "TI"]
+      - name: value_units
+        tests:
+          - accepted_values:
+              values: ["megawatthours"]

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check src tests && ruff format --check src tests
+      - name: Type check
+        run: mypy
+      - name: Tests (incl. DST + leakage)
+        run: pytest -m "not integration" --cov --cov-report=term-missing
+
+  schema:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: energygrid
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply migrations twice (must be idempotent)
+        env:
+          PGPASSWORD: ci
+        run: |
+          for f in migrations/*.sql; do psql -h localhost -U ci -d energygrid -v ON_ERROR_STOP=1 -f "$f"; done
+          for f in migrations/*.sql; do psql -h localhost -U ci -d energygrid -v ON_ERROR_STOP=1 -f "$f"; done

@@ -1,0 +1,8 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: eia_region_data
+        description: EIA-930 region-data rows exactly as received (hour-ending UTC labels).

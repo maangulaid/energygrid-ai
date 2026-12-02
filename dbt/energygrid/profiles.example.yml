@@ -1,0 +1,13 @@
+# Copy to profiles.yml (git-ignored) or ~/.dbt/profiles.yml
+energygrid:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: localhost
+      port: 5432
+      user: "{{ env_var('POSTGRES_USER', 'energygrid') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'energygrid') }}"
+      schema: public
+      threads: 4

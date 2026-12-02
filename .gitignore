@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+
+# Secrets & local config
+.env
+*.env.local
+
+# Data & artifacts (never commit raw data or models)
+data/
+mlruns/
+mlartifacts/
+*.parquet
+*.json.gz
+
+# dbt
+dbt/energygrid/target/
+dbt/energygrid/dbt_packages/
+dbt/energygrid/logs/
+dbt/energygrid/profiles.yml
+
+# Notebooks
+.ipynb_checkpoints/
+notebooks/*.ipynb
+
+# Node / Next.js
+web/node_modules/
+web/.next/
+web/out/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

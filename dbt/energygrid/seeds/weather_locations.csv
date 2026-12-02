@@ -1,0 +1,9 @@
+location_id,name,lat,lon,region_id,weight,weight_source
+hou,Houston,29.7604,-95.3698,ERCO,,TODO: US Census county population (cite vintage)
+dal,Dallas,32.7767,-96.7970,ERCO,,TODO
+ftw,Fort Worth,32.7555,-97.3308,ERCO,,TODO
+sat,San Antonio,29.4241,-98.4936,ERCO,,TODO
+aus,Austin,30.2672,-97.7431,ERCO,,TODO
+crp,Corpus Christi,27.8006,-97.3964,ERCO,,TODO
+maf,Midland,31.9973,-102.0779,ERCO,,TODO
+lbb,Lubbock,33.5779,-101.8552,ERCO,,TODO
