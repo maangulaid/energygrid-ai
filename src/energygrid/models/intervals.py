@@ -16,6 +16,10 @@ def error_quantiles(
     recent = scored[
         (scored["target_at"] <= cutoff) & (scored["target_at"] > cutoff - pd.Timedelta(days=days))
     ]
+    if recent.empty:  # no scored history yet, so no honest interval
+        names = ["day", "block"]
+        empty = pd.MultiIndex.from_arrays([[], []], names=names)
+        return pd.DataFrame({"lo": [], "hi": []}, index=empty, dtype="float64")
     err = (recent["actual_mw"] - recent[column]) / recent[column]
     keys = [(recent["horizon_h"] - 1) // 24, recent["hour_local"] // 4]
     tail = (1 - level) / 2

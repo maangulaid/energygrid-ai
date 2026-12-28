@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from energygrid.evaluation.backtest import rolling_backtest, summarise
+from energygrid.evaluation.backtest import add_intervals, rolling_backtest, summarise
 from energygrid.features.builder import FEATURES
 from energygrid.models.intervals import apply_interval, error_quantiles
 
@@ -72,3 +72,11 @@ def test_intervals_hit_their_target_coverage_on_stable_errors() -> None:
     band = apply_interval(later, "pred", error_quantiles(table, "pred", cutoff))
     inside = later["actual_mw"].between(band["lower_mw"], band["upper_mw"]).mean()
     assert inside == pytest.approx(0.80, abs=0.03)
+
+
+def test_first_month_has_no_interval_and_later_months_do() -> None:
+    table = _table().assign(pred=100.0, actual_mw=101.0)
+    out = add_intervals(table, "pred")
+    first = out["issued_at"] < pd.Timestamp("2025-02-01", tz="UTC")
+    assert out.loc[first, "lower_mw"].isna().all()
+    assert out.loc[~first, "lower_mw"].notna().all()
