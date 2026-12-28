@@ -22,11 +22,13 @@ dependencies = [
   "holidays>=0.50",
   "fastapi>=0.110",
   "uvicorn[standard]>=0.29",
+  "scikit-learn>=1.4",
+  "xgboost>=2.0",
 ]
 
 [project.optional-dependencies]
 db = ["sqlalchemy>=2.0", "psycopg[binary]>=3.1", "alembic>=1.13"]
-ml = ["scikit-learn>=1.4", "xgboost>=2.0", "mlflow>=2.12", "optuna>=3.6", "shap>=0.45", "statsmodels>=0.14"]
+ml = ["mlflow>=2.12", "optuna>=3.6", "shap>=0.45", "statsmodels>=0.14"]
 validate = ["pandera>=0.19"]
 dbt = ["dbt-postgres>=1.8"]
 notebooks = ["jupyterlab>=4", "jupytext>=1.16", "matplotlib>=3.8", "nbmake>=1.5"]

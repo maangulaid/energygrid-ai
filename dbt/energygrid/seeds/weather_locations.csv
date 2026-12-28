@@ -1,9 +1,9 @@
-location_id,name,lat,lon,region_id,weight,weight_source
-hou,Houston,29.7604,-95.3698,ERCO,,TODO: US Census county population (cite vintage)
-dal,Dallas,32.7767,-96.7970,ERCO,,TODO
-ftw,Fort Worth,32.7555,-97.3308,ERCO,,TODO
-sat,San Antonio,29.4241,-98.4936,ERCO,,TODO
-aus,Austin,30.2672,-97.7431,ERCO,,TODO
-crp,Corpus Christi,27.8006,-97.3964,ERCO,,TODO
-maf,Midland,31.9973,-102.0779,ERCO,,TODO
-lbb,Lubbock,33.5779,-101.8552,ERCO,,TODO
+location_id,name,lat,lon,region_id,county,county_population,weight,weight_source
+hou,Houston,29.7604,-95.3698,ERCO,Harris,5009302,0.351489,US Census Vintage 2024 county population estimate (co-est2024-alldata)
+dal,Dallas,32.7767,-96.7970,ERCO,Dallas,2656028,0.186366,US Census Vintage 2024 county population estimate (co-est2024-alldata)
+ftw,Fort Worth,32.7555,-97.3308,ERCO,Tarrant,2230708,0.156523,US Census Vintage 2024 county population estimate (co-est2024-alldata)
+sat,San Antonio,29.4241,-98.4936,ERCO,Bexar,2127737,0.149298,US Census Vintage 2024 county population estimate (co-est2024-alldata)
+aus,Austin,30.2672,-97.7431,ERCO,Travis,1363767,0.095692,US Census Vintage 2024 county population estimate (co-est2024-alldata)
+crp,Corpus Christi,27.8006,-97.3964,ERCO,Nueces,353125,0.024778,US Census Vintage 2024 county population estimate (co-est2024-alldata)
+maf,Midland,31.9973,-102.0779,ERCO,Midland,183587,0.012882,US Census Vintage 2024 county population estimate (co-est2024-alldata)
+lbb,Lubbock,33.5779,-101.8552,ERCO,Lubbock,327394,0.022972,US Census Vintage 2024 county population estimate (co-est2024-alldata)

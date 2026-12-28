@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import typer
 
@@ -73,6 +75,58 @@ def weather_sample(days: int = typer.Option(7, min=1, max=60)) -> None:
         entry = store.write("open_meteo", "archive", payload, params, rows)
         log.info("weather_stored", location=loc.location_id, rows=rows, path=entry.path)
     typer.echo(f"Stored observed weather for {len(WEATHER_LOCATIONS)} locations")
+
+
+DATA = typer.Option(Path("data"), help="Folder that holds raw/ and processed/.")
+
+
+@ingest_app.command("grid")
+def ingest_grid(data_dir: Path = DATA, start: str = "2024-01-01") -> None:
+    """Hourly demand, generation and ERCOT's own forecast from EIA's public files (no key)."""
+    from energygrid.datasets import build_grid
+
+    r = get_region(get_settings().default_region)
+    df = build_grid(data_dir, r.eia_respondent, date.fromisoformat(start), datetime.now(UTC).date())
+    typer.echo(f"{len(df):,} hours, last = {df.index.max()}")
+
+
+@ingest_app.command("weather-forecasts")
+def ingest_weather_forecasts(data_dir: Path = DATA, start: str = "2024-03-04") -> None:
+    """Weather forecasts as they were issued 1-4 days ahead, for 8 Texas cities."""
+    from energygrid.datasets import build_weather
+
+    end = datetime.now(UTC).date() + timedelta(days=3)
+    df = build_weather(data_dir, date.fromisoformat(start), end)
+    typer.echo(f"{len(df):,} rows, last valid hour = {df['valid_at'].max()}")
+
+
+@app.command()
+def backtest(data_dir: Path = DATA, out: Path = Path("reports/metrics.json")) -> None:
+    """Refit monthly, score validation and test periods, and write the results file."""
+    from energygrid.pipeline import run_backtest, write_report
+
+    run_backtest(data_dir)
+    result = write_report(data_dir, out)
+    for period in ("validation", "test"):
+        typer.echo(f"{period}: {result[period]['all_horizons']}")
+
+
+@app.command("predict")
+def predict_command(data_dir: Path = DATA) -> None:
+    """Forecast the next 72 hours from the latest 09:00 Texas issue time."""
+    from energygrid.pipeline import live_forecast
+    from energygrid.timeutils import issue_time_utc
+
+    s = get_settings()
+    tz = get_region(s.default_region).timezone
+    now = datetime.now(UTC)
+    today = now.astimezone(ZoneInfo(tz)).date()
+    issue = issue_time_utc(today, s.issue_hour_local, tz)
+    if issue > now:
+        issue = issue_time_utc(today - timedelta(days=1), s.issue_hour_local, tz)
+    df = live_forecast(data_dir, issue)
+    peak = df.sort_values("predicted_mw").iloc[-1]
+    typer.echo(f"issued {issue}: peak {peak['predicted_mw']:,.0f} MW at {peak['target_at']}")
 
 
 if __name__ == "__main__":
