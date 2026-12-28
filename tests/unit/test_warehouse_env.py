@@ -4,7 +4,7 @@ import pytest
 
 pytest.importorskip("psycopg")
 
-from energygrid.warehouse import dbt_env  # noqa: E402
+from energygrid.warehouse import dbt_env
 
 
 @pytest.mark.parametrize(
