@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚡ EnergyGrid AI
+# EnergyGrid AI
 
 **Leakage-safe electricity demand forecasting and grid analytics for ERCOT, built end to end on public data.**
 
