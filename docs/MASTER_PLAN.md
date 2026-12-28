@@ -1,5 +1,7 @@
 # EnergyGrid AI — Master Build Plan
 
+> **Historical document.** This was the plan on 2026-12-02. What was really built is in the README and ADR-0007.
+
 > Source spec: `01_ENERGYGRID_AI.md` v1.0. This plan turns that spec into an executable, portfolio-grade build.
 > Status: **Planned** · Plan date: 2026-12-02 · Owner: you · Pair: Claude Code
 

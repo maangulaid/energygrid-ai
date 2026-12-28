@@ -16,15 +16,6 @@ services:
       interval: 5s
       retries: 10
 
-  mlflow:
-    image: ghcr.io/mlflow/mlflow:v2.14.1
-    command: >
-      mlflow server --host 0.0.0.0 --port 5000
-      --backend-store-uri sqlite:////mlflow/mlflow.db
-      --artifacts-destination /mlflow/artifacts
-    ports: ["5000:5000"]
-    volumes: [mlflow:/mlflow]
-
   api:
     build: .
     env_file: [.env]
@@ -34,4 +25,3 @@ services:
 
 volumes:
   pgdata:
-  mlflow:

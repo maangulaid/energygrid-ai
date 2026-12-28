@@ -129,5 +129,48 @@ def predict_command(data_dir: Path = DATA) -> None:
     typer.echo(f"issued {issue}: peak {peak['predicted_mw']:,.0f} MW at {peak['target_at']}")
 
 
+@app.command()
+def detect(data_dir: Path = DATA) -> None:
+    """Score every hour against the next-day forecast and store the unusual ones."""
+    from energygrid.pipeline import run_detection
+
+    typer.echo(f"{len(run_detection(data_dir))} unusual hours stored")
+
+
+@app.command("load-warehouse")
+def load_warehouse(data_dir: Path = DATA, migrations: Path = Path("migrations")) -> None:
+    """Replace the raw PostgreSQL tables with the processed files."""
+    from energygrid.warehouse import frames, load
+
+    url = get_settings().database_url.replace("postgresql+psycopg://", "postgresql://")
+    for name, rows in load(url, frames(data_dir), migrations).items():
+        typer.echo(f"raw.{name}: {rows:,} rows")
+
+
+@app.command()
+def dashboard(
+    data_dir: Path = DATA,
+    metrics: Path = Path("reports/metrics.json"),
+    out: Path = Path("docs/data/dashboard.json"),
+) -> None:
+    """Write the data file behind docs/index.html and the API."""
+    import json
+
+    from energygrid.dashboard import build
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(build(data_dir, metrics), separators=(",", ":")), encoding="utf-8")
+    typer.echo(f"{out}: {out.stat().st_size / 1024:.0f} KB")
+
+
+@app.command()
+def refresh(data_dir: Path = DATA) -> None:
+    """Newest data, a new 72-hour forecast and an updated dashboard file (about 2 minutes)."""
+    ingest_grid(data_dir, "2024-01-01")
+    ingest_weather_forecasts(data_dir, "2024-03-04")
+    predict_command(data_dir)
+    dashboard(data_dir, Path("reports/metrics.json"), Path("docs/data/dashboard.json"))
+
+
 if __name__ == "__main__":
     app()

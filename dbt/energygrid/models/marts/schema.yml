@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: dim_date
+    columns:
+      - name: date
+        tests: [not_null, unique]
+  - name: fct_demand_hour
+    columns:
+      - name: timestamp_utc
+        tests: [not_null, unique]
+      - name: local_date
+        tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date}
+  - name: fct_day
+    columns:
+      - name: local_date
+        tests: [not_null, unique]
+  - name: fct_generation_day
+    columns:
+      - name: fuel
+        tests: [not_null]
+  - name: fct_next_day_forecast
+    columns:
+      - name: actual_mw
+        tests: [not_null]
+      - name: local_date
+        tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date}
+  - name: fct_accuracy
+    columns:
+      - name: mae_mw
+        tests: [not_null]

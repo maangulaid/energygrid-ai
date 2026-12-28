@@ -1,43 +1,18 @@
 # Architecture
 
-```mermaid
-flowchart TB
-  subgraph Sources
-    EIA[EIA API v2 · EIA-930]
-    OMA[Open-Meteo archive · observed]
-    OMH[Open-Meteo historical forecast · as issued]
-    OMF[Open-Meteo forecast · live]
-  end
-  subgraph Ingestion
-    CLI[energygrid ingest · retries · watermarks]
-    RAW[(Raw zone · gzip JSON + manifest)]
-    VAL{pandera validation}
-    QUA[(ops.quarantine)]
-  end
-  subgraph Warehouse[PostgreSQL]
-    R[raw.*] --> S[staging.* · dbt] --> M[marts.*]
-  end
-  subgraph ML
-    F[As-of feature builder]
-    T[Train · rolling-origin backtest]
-    REG[(MLflow registry)]
-    P[Daily batch inference]
-    SC[Scoring · drift · anomalies]
-  end
-  Sources --> CLI --> RAW --> VAL
-  VAL -->|valid| R
-  VAL -->|invalid| QUA
-  M --> F --> T --> REG --> P --> FC[(ml.forecast)]
-  FC --> SC
-  M --> API[FastAPI · read-only role]
-  FC --> API
-  API --> WEB[Next.js dashboard]
-```
+| Step | Command | Reads | Writes |
+|---|---|---|---|
+| Grid data | `energygrid ingest grid` | EIA-930 six-month files | `data/processed/grid.parquet` |
+| Weather | `energygrid ingest weather-forecasts` | Open-Meteo previous runs (ECMWF) | `weather.parquet` |
+| Backtest | `energygrid backtest` | both files | `backtest.parquet`, `reports/metrics.json` |
+| Unusual hours | `energygrid detect` | `backtest.parquet` | `anomalies.parquet` |
+| Forecast | `energygrid predict` | both files + recent errors | `live_forecast.parquet` |
+| Warehouse | `energygrid load-warehouse` + `dbt build` | processed files | PostgreSQL `raw`, `staging`, `marts` |
+| Publish | `energygrid dashboard` | all of the above | `docs/data/dashboard.json` |
 
 ## Boundaries
-- **Raw zone** is append-only. Revisions arrive as new files; the warehouse keeps the latest
-  value and a revision count.
-- **Training** is a batch job; the API never trains or writes.
-- **Feature builder** is the only path from warehouse to model and enforces the issue-time cutoff.
-
-See [MASTER_PLAN.md](MASTER_PLAN.md) §3 for the component table and non-functional rules.
+- **`features/builder.py` is the only path from data to a model.** It enforces the cutoff.
+- **Models train from Parquet; the warehouse serves analysis.** dbt recomputes the accuracy table in
+  SQL and `scripts/local_warehouse.py` stops if it differs from Python.
+- **The API and the dashboard read one published file.** They never train or query raw data.
+- **The dashboard is a snapshot.** It changes when the pipeline is run and the file is published.

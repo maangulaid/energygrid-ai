@@ -21,8 +21,9 @@ class Settings(BaseSettings):
         default="postgresql+psycopg://energygrid:change-me-locally@localhost:5432/energygrid",
         alias="DATABASE_URL",
     )
-    api_database_url: str | None = Field(default=None, alias="API_DATABASE_URL")
-    mlflow_tracking_uri: str = Field(default="http://localhost:5000", alias="MLFLOW_TRACKING_URI")
+    published_file: Path = Field(
+        default=Path("docs/data/dashboard.json"), alias="ENERGYGRID_PUBLISHED_FILE"
+    )
 
     raw_dir: Path = Field(default=Path("./data/raw"), alias="ENERGYGRID_RAW_DIR")
     default_region: str = Field(default="ERCO", alias="ENERGYGRID_DEFAULT_REGION")

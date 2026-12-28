@@ -1,6 +1,6 @@
 # ADR-0005: Next.js as the primary UI; Power BI optional
 
-- Status: Accepted
+- Status: Superseded by ADR-0007
 - Date: 2026-12-02
 
 ## Decision

@@ -4,5 +4,11 @@ sources:
   - name: raw
     schema: raw
     tables:
-      - name: eia_region_data
-        description: EIA-930 region-data rows exactly as received (hour-ending UTC labels).
+      - name: grid_hour
+        description: EIA-930 hourly balance rows for ERCOT, hour-beginning UTC.
+      - name: weather_forecast_hour
+        description: ECMWF forecasts as issued 1-4 days before each hour, for 8 cities.
+      - name: backtest_prediction
+        description: Out-of-sample predictions, one row per issue time and target hour.
+      - name: demand_anomaly
+        description: Robust error score per hour, from the next-day forecast.

@@ -1,6 +1,6 @@
 # ADR-0002: Use Open-Meteo as-issued historical forecasts for leakage-safe weather features
 
-- Status: Proposed (verify in M1)
+- Status: Accepted (verify in M1)
 - Date: 2026-12-02
 
 ## Context
@@ -22,3 +22,7 @@ forecasts are unavailable.
 ## Consequences
 The weather-model track may be evaluable on fewer years than the no-weather track; this is
 documented rather than hidden.
+
+## Update 2026-12-28
+The previous-runs API is used, pinned to `ecmwf_ifs025`. The default "best match" mixes weather models
+between lead times and adds a jump of about 1.7 degC. See the data card.

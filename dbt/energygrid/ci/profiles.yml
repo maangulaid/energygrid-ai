@@ -1,0 +1,13 @@
+# Connection comes from environment variables only. Used by CI and scripts/local_warehouse.py.
+energygrid:
+  target: ci
+  outputs:
+    ci:
+      type: postgres
+      host: "{{ env_var('PGHOST', 'localhost') }}"
+      port: "{{ env_var('PGPORT', '5432') | int }}"
+      user: "{{ env_var('POSTGRES_USER', 'energygrid') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'energygrid') }}"
+      schema: public
+      threads: 4

@@ -10,6 +10,7 @@ from typing import Any
 
 import pandas as pd
 
+from energygrid.anomaly.detector import THRESHOLD, injection_test, score
 from energygrid.datasets import load_weights, region_weather
 from energygrid.evaluation.backtest import (
     add_intervals,
@@ -91,10 +92,31 @@ def report(scored: pd.DataFrame, start: str, end: str | None = None) -> dict[str
     }
 
 
+def next_day_series(scored: pd.DataFrame) -> pd.DataFrame:
+    rows = scored[scored["is_next_day"]].set_index("target_at").sort_index()
+    return rows[["actual_mw", CHAMPION]].asfreq("h")
+
+
+def run_detection(data_dir: Path) -> pd.DataFrame:
+    s = next_day_series(pd.read_parquet(data_dir / "processed" / "backtest.parquet"))
+    z = score(s["actual_mw"], s[CHAMPION])
+    out = s.assign(score=z)[z.abs() >= THRESHOLD].reset_index()
+    out.columns = pd.Index(["timestamp_utc", "actual_mw", "expected_mw", "score"])
+    out.to_parquet(data_dir / "processed" / "anomalies.parquet")
+    return out
+
+
 def write_report(data_dir: Path, out: Path) -> dict[str, Any]:
     scored = pd.read_parquet(data_dir / "processed" / "backtest.parquet")
+    s = next_day_series(scored)
+    planted = {
+        f"{size:.0%}": injection_test(s["actual_mw"], s[CHAMPION], size)
+        for size in (0.05, 0.1, 0.2, 0.3)
+    }
     result = {
         "champion": CHAMPION,
+        "anomaly_threshold": THRESHOLD,
+        "anomaly_share_of_planted_errors_caught": planted,
         "validation": report(scored, VALIDATION_START, TEST_START),
         "test": report(scored, TEST_START),
     }

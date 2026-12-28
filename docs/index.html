@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnergyGrid AI: Texas electricity demand forecast</title>
+<meta name="description" content="A 72-hour Texas electricity demand forecast, tested on all of 2026 and compared with ERCOT's own forecast.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M18 2 6 18h8l-2 12 14-18h-9z' fill='%23257de0'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--page:#f7f7f5;--card:#fff;--ink:#191919;--ink2:#666;--line:#e4e4e0;--actual:#191919;--model:#257de0;--ercot:#f47230;--simple:#00b894;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--band:rgba(37,125,224,.16)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111;--card:#191919;--ink:#efefef;--ink2:#a6a6a6;--line:#333;--actual:#efefef;--model:#338ced;--ercot:#e76624;--simple:#00a888;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--band:rgba(51,140,237,.24)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px;text-wrap:balance}
+h2{font-size:19px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:70ch}
+.sub,.note{color:var(--ink2)}.note{font-size:14px}
+a{color:var(--model)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-top:20px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:20px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.tile b{display:block;font-size:28px;line-height:1.2}
+.tile span{color:var(--ink2);font-size:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px}
+.two section{min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--ink2);margin:8px 0}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.legend i.box{height:10px;width:10px}
+.plot{position:relative}
+svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+svg:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--model);outline-offset:3px}
+svg text{fill:var(--ink2);font-size:12px;font-family:inherit}
+.tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.14);white-space:nowrap;z-index:2}
+.tip div{display:flex;gap:8px;align-items:center}.tip b{font-variant-numeric:tabular-nums}.tip i{width:12px;height:3px;border-radius:2px}
+.tip .h{color:var(--ink2);margin-bottom:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink2);font-weight:500}
+select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:40px}
+details{margin-top:12px}summary{cursor:pointer;color:var(--ink2);font-size:14px;padding:6px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>How much electricity will Texas need?</h1>
+<p class="sub">A 72-hour demand forecast for the ERCOT grid. Every forecast is made at 9:00 AM Texas time and uses only demand and weather forecasts from before that time.</p>
+<div class="tiles" id="tiles"></div>
+
+<section>
+<h2>Next 72 hours</h2>
+<p class="note" id="issued"></p>
+<div class="legend"><span><i style="background:var(--actual)"></i>Actual</span><span><i style="background:var(--model)"></i>Forecast</span><span><i class="box" style="background:var(--band)"></i>80% range</span></div>
+<div class="plot" id="live"></div>
+</section>
+
+<section>
+<h2>Check any day of 2026</h2>
+<p class="note">Each forecast was made at 9:00 AM the day before. ERCOT's own day-ahead forecast is shown for comparison.</p>
+<label for="day">Day </label><select id="day"></select> <span class="note" id="dayerr"></span>
+<div class="legend"><span><i style="background:var(--actual)"></i>Actual</span><span><i style="background:var(--model)"></i>This model</span><span><i style="background:var(--ercot)"></i>ERCOT's forecast</span><span><i class="box" style="background:var(--band)"></i>80% range</span></div>
+<div class="plot" id="dayplot"></div>
+</section>
+
+<section>
+<h2>How accurate is it?</h2>
+<p id="verdict"></p>
+<div class="scroll"><table id="acc"></table></div>
+<p class="note" style="margin-top:12px">Next-day forecasts, January 1 to December 25, 2026. The design was locked on 2025 data before 2026 was scored. EIA does not say exactly when ERCOT's forecast was made, so ERCOT may have had newer information. Past demand is EIA's corrected version, which can differ slightly from what was first published.</p>
+</section>
+
+<div class="two">
+<section><h2>Error by month</h2><p class="note">Average miss in MW, all 72 hours, 2026</p><div class="plot" id="months"></div></section>
+<section><h2>Error by how far ahead</h2><p class="note">Average miss in MW, 2026</p>
+<div class="legend"><span><i style="background:var(--model)"></i>This model</span><span><i style="background:var(--simple)"></i>Repeat the last day</span></div><div class="plot" id="horizon"></div></section>
+</div>
+
+<section>
+<h2>Where the power comes from</h2>
+<p class="note">Generation per month in terawatt-hours. Hydro and batteries are too small to show.</p>
+<div class="legend" id="fuellegend"></div><div class="plot" id="fuel"></div>
+<details><summary>Show as a table</summary><div class="scroll"><table id="fueltable"></table></div></details>
+</section>
+
+<section>
+<h2>Unusual hours</h2>
+<p class="note">Hours when demand was at least 5 typical errors away from the forecast. A flag means "look here", not "something broke".</p>
+<div class="scroll"><table id="odd"></table></div>
+</section>
+
+<p class="note" style="margin-top:24px">For learning and analysis only, not for operating the grid. Data: <a href="https://www.eia.gov/electricity/gridmonitor/">U.S. EIA</a>. Weather: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). <a href="https://github.com/maangulaid/energygrid-ai">Code and method</a></p>
+</main>
+<script>
+const NS='http://www.w3.org/2000/svg',TZ='America/Chicago';
+const el=(n,a={},t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
+const h=(n,t,c)=>{const e=document.createElement(n);if(t!=null)e.textContent=t;if(c)e.className=c;return e};
+const mw=v=>v==null?'–':Math.round(v).toLocaleString('en-US')+' MW';
+const fmt=o=>{const f=new Intl.DateTimeFormat('en-US',{timeZone:TZ,...o});return t=>f.format(new Date(t))};
+const fHour=fmt({weekday:'short',month:'short',day:'numeric',hour:'numeric'}),fDay=fmt({weekday:'short',month:'short',day:'numeric'}),fH=fmt({hour:'numeric'}),f24=fmt({hour:'2-digit',hour12:false});
+const mName=m=>new Date(m+'-15').toLocaleDateString('en-US',{month:'short'});
+function nice(lo,hi,n=4){const s=(hi-lo)/n,p=10**Math.floor(Math.log10(s)),st=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=s);const a=[];for(let v=Math.floor(lo/st)*st;v<hi+st;v+=st)a.push(v);return a}
+function tip(box){const t=h('div',null,'tip');t.hidden=true;box.append(t);return{show(x,w,head,rows){t.replaceChildren(h('div',head,'h'));for(const[c,v,n]of rows){const d=h('div'),i=h('i');i.style.background=c;d.append(i,h('b',v),h('span',n));t.append(d)}t.hidden=false;const bw=box.clientWidth,px=x/w*bw;t.style.top='8px';t.style.left=Math.max(0,px+14+t.offsetWidth>bw?px-t.offsetWidth-14:px+14)+'px'},hide(){t.hidden=true}}}
+function hover(svg,n,xAt,W,draw,clear){let i=-1;const go=k=>{i=Math.max(0,Math.min(n-1,k));draw(i)};
+ svg.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;let b=0;for(let k=1;k<n;k++)if(Math.abs(xAt(k)-x)<Math.abs(xAt(b)-x))b=k;go(b)});
+ svg.addEventListener('pointerleave',clear);svg.addEventListener('blur',clear);svg.addEventListener('focus',()=>go(i<0?0:i));
+ svg.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){go(i+1);e.preventDefault()}if(e.key==='ArrowLeft'){go(i-1);e.preventDefault()}})}
+function lines(id,{n,series,band,ticks,head,label,zero,height=300,unit=mw}){
+ const box=document.getElementById(id);box.replaceChildren();const W=Math.max(320,box.clientWidth),H=height,L=52,R=12,T=12,B=30;
+ const all=series.flatMap(s=>s.v).concat(band?[...band.lo,...band.hi]:[]).filter(v=>v!=null);
+ const ys=nice(zero?0:Math.min(...all),Math.max(...all)),y0=ys[0],y1=ys.at(-1),x=i=>L+(W-L-R)*i/(n-1),y=v=>H-B-(H-B-T)*(v-y0)/(y1-y0);
+ const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':label,tabindex:0});
+ for(const v of ys){svg.append(el('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'}),el('text',{x:L-8,y:y(v)+4,'text-anchor':'end'},v>=1000?(v/1000).toLocaleString('en-US')+'k':v))}
+ for(const[i,t]of ticks(W))svg.append(el('text',{x:x(i),y:H-8,'text-anchor':'middle'},t));
+ const path=v=>{let d='',up=true;v.forEach((q,i)=>{if(q==null){up=true;return}d+=(up?'M':'L')+x(i).toFixed(1)+' '+y(q).toFixed(1);up=false});return d};
+ if(band){const ix=band.lo.map((v,i)=>v==null?-1:i).filter(i=>i>=0);svg.append(el('path',{d:'M'+ix.map(i=>x(i).toFixed(1)+' '+y(band.hi[i]).toFixed(1)).join('L')+'L'+ix.reverse().map(i=>x(i).toFixed(1)+' '+y(band.lo[i]).toFixed(1)).join('L')+'Z',fill:'var(--band)'}))}
+ for(const s of series)svg.append(el('path',{d:path(s.v),fill:'none',stroke:s.c,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+ const g=el('g');svg.append(g);box.append(svg);const tp=tip(box);
+ hover(svg,n,x,W,i=>{g.replaceChildren(el('line',{x1:x(i),x2:x(i),y1:T,y2:H-B,stroke:'var(--ink2)','stroke-opacity':.5}));const rows=[];for(const s of series)if(s.v[i]!=null){g.append(el('circle',{cx:x(i),cy:y(s.v[i]),r:4,fill:s.c,stroke:'var(--card)','stroke-width':2}));rows.push([s.c,unit(s.v[i]),s.n])}if(band&&band.lo[i]!=null)rows.push(['var(--band)',mw(band.lo[i])+' to '+mw(band.hi[i]),'80% range']);tp.show(x(i),W,head(i),rows)},()=>{g.replaceChildren();tp.hide()})}
+function bars(id,{keys,series,head,unit,label,every}){
+ const box=document.getElementById(id);box.replaceChildren();const W=Math.max(320,box.clientWidth),H=300,L=44,R=8,T=16,B=30,n=keys.length;
+ const tot=keys.map((_,i)=>series.reduce((a,s)=>a+s.v[i],0)),ys=nice(0,Math.max(...tot)),y1=ys.at(-1),y=v=>H-B-(H-B-T)*v/y1,st=(W-L-R)/n,bw=Math.min(24,st-2),x=i=>L+st*(i+.5);
+ const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':label,tabindex:0});
+ for(const v of ys)svg.append(el('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'}),el('text',{x:L-8,y:y(v)+4,'text-anchor':'end'},v.toLocaleString('en-US')));
+ const cols=keys.map((k,i)=>{const g=el('g');let a=0;series.forEach((s,j)=>{const top=y(a+s.v[i]),bot=y(a)-(j?2:0),hh=Math.max(0,bot-top);const r=j===series.length-1?Math.min(4,hh):0,l=x(i)-bw/2,rr=l+bw;g.append(el('path',{d:`M${l} ${bot}V${top+r}Q${l} ${top} ${l+r} ${top}H${rr-r}Q${rr} ${top} ${rr} ${top+r}V${bot}Z`,fill:s.c}));a+=s.v[i]});svg.append(g);if(i%every(W)===0)svg.append(el('text',{x:x(i),y:H-8,'text-anchor':'middle'},head(k,true)));return g});
+ box.append(svg);const tp=tip(box);const clear=()=>{cols.forEach(c=>c.removeAttribute('opacity'));tp.hide()};
+ hover(svg,n,x,W,i=>{cols.forEach((c,k)=>c.setAttribute('opacity',k===i?1:.45));tp.show(x(i),W,head(keys[i]),[...series].reverse().map(s=>[s.c,unit(s.v[i]),s.n]))},clear)}
+function table(id,head,rows){const t=document.getElementById(id),tr=(c,r)=>{const e=h('tr');r.forEach(v=>e.append(h(c,v)));return e};const a=h('thead'),b=h('tbody');a.append(tr('th',head));rows.forEach(r=>b.append(tr('td',r)));t.replaceChildren(a,b)}
+fetch('data/dashboard.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(D=>{
+ const nd=D.metrics.test.next_day_vs_operator,all=D.metrics.test.all_horizons,pct=v=>(v*100).toFixed(1)+'%';
+ const best=Math.min(all.naive_day.mae_mw,all.naive_week.mae_mw),cut=Math.round((1-all.xgboost.mae_mw/best)*100);
+ const pk=D.forecast.model.indexOf(Math.max(...D.forecast.model));
+ for(const[b,s]of[[mw(D.forecast.model[pk]),'forecast peak, '+fHour(D.forecast.t[pk])],[pct(all.xgboost.wape),'average miss in 2026, up to 72 hours ahead'],[cut+'% lower','error than the best simple method'],[pct(D.metrics.test.interval_coverage_80),'of 2026 hours fell inside the 80% range']]){const d=h('div',null,'tile');d.append(h('b',b),h('span',s));document.getElementById('tiles').append(d)}
+ document.getElementById('issued').textContent=`Forecast made ${fHour(D.issued_at)} from data through ${fHour(D.data_through)}. This page is a snapshot and updates when the pipeline is run.`;
+ document.getElementById('verdict').textContent=`This model misses the next day by ${pct(nd.xgboost.wape)} on average. Repeating the last available day misses by ${pct(nd.naive_day.wape)}. ERCOT's own forecast is better, at ${pct(nd.ercot_day_ahead.wape)}.`;
+ const N={ercot_day_ahead:"ERCOT's own forecast",xgboost:'This model (XGBoost)',ridge:'Ridge regression',naive_day:'Repeat the last day',naive_week:'Repeat the last week'};
+ table('acc',['Method','Average miss','As % of demand','Miss at the daily peak'],Object.keys(N).map(k=>[N[k],mw(nd[k].mae_mw),pct(nd[k].wape),mw(nd[k].peak_hour_mae_mw)]));
+ table('odd',['Hour (Texas time)','Actual','Expected','Gap','Score'],[...D.unusual].reverse().map(u=>[fmt({year:'numeric',month:'short',day:'numeric',hour:'numeric'})(u.t),mw(u.actual),mw(u.expected),(u.actual>u.expected?'+':'−')+mw(Math.abs(u.actual-u.expected)),u.score]));
+ const sel=document.getElementById('day'),keys=Object.keys(D.days);keys.slice().reverse().forEach(k=>{const o=h('option',new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}));o.value=k;sel.append(o)});
+ const top=keys.reduce((a,k)=>Math.max(...D.days[k].actual)>Math.max(...D.days[a].actual)?k:a);sel.value=top;
+ const F=[['Gas','--s1'],['Wind','--s2'],['Solar','--s3'],['Coal','--s4'],['Nuclear','--s5']],G=D.generation_twh;
+ F.forEach(([n,c])=>{const s=h('span'),i=h('i',null,'box');i.style.background=`var(${c})`;s.append(i,n);document.getElementById('fuellegend').append(s)});
+ table('fueltable',['Month',...F.map(f=>f[0])],G.months.map((m,i)=>[m,...F.map(f=>G[f[0]][i].toFixed(1))]).reverse());
+ const drawDay=()=>{const d=D.days[sel.value],mean=a=>{let s=0,n=0;d.actual.forEach((v,i)=>{if(a[i]!=null){s+=Math.abs(v-a[i]);n++}});return s/n};
+  document.getElementById('dayerr').textContent=`Average miss: this model ${mw(mean(d.model))}, ERCOT ${mw(mean(d.ercot))}`+(sel.value===top?'. This was the highest-demand day of the year.':'');
+  lines('dayplot',{n:d.t.length,series:[{v:d.ercot,c:'var(--ercot)',n:"ERCOT's forecast"},{v:d.model,c:'var(--model)',n:'This model'},{v:d.actual,c:'var(--actual)',n:'Actual'}],band:d,head:i=>fHour(d.t[i]),label:'Hourly demand for the selected day: actual, this model and ERCOT',ticks:()=>d.t.map((t,i)=>[i,fH(t)]).filter(q=>q[0]%4===0)})};
+ const draw=()=>{const a=D.recent,f=D.forecast,t0=Date.parse(a.t[0]),n=(Date.parse(f.t.at(-1))-t0)/36e5+1,ix=t=>(Date.parse(t)-t0)/36e5,put=(t,v)=>{const o=Array(n).fill(null);t.forEach((q,i)=>o[ix(q)]=v[i]);return o},T=i=>new Date(t0+i*36e5).toISOString();
+  lines('live',{n,series:[{v:put(a.t,a.actual),c:'var(--actual)',n:'Actual'},{v:put(f.t,f.model),c:'var(--model)',n:'Forecast'}],band:{lo:put(f.t,f.lo),hi:put(f.t,f.hi)},head:i=>fHour(T(i)),label:'Actual demand for the last three days and the forecast for the next 72 hours',ticks:W=>{const o=[];for(let i=0;i<n;i++)if(f24(T(i))==='12')o.push([i,fDay(T(i))]);return W<560?o.filter((_,i)=>i%2===0):o}});
+  drawDay();
+  const M=D.metrics.test.champion_mae_by_month;bars('months',{keys:Object.keys(M),series:[{v:Object.values(M),c:'var(--model)',n:'This model'}],head:k=>mName(k),unit:mw,label:'Average miss by month',every:W=>W<420?2:1});
+  const H=D.metrics.test.mae_by_horizon;lines('horizon',{n:72,zero:true,series:[{v:H.xgboost,c:'var(--model)',n:'This model'},{v:H.naive_day,c:'var(--simple)',n:'Repeat the last day'}],head:i=>`${i+1} hours ahead`,label:'Average miss by hours ahead',ticks:()=>[0,11,23,35,47,59,71].map(i=>[i,(i+1)+'h'])});
+  bars('fuel',{keys:G.months,series:F.map(([n,c])=>({n,c:`var(${c})`,v:G[n]})),head:(k,s)=>s?mName(k)+" '"+k.slice(2,4):mName(k)+' '+k.slice(0,4),unit:v=>v.toFixed(1)+' TWh',label:'Monthly generation by fuel',every:W=>W<600?8:3})};
+ sel.addEventListener('change',drawDay);draw();let w=innerWidth,tm;addEventListener('resize',()=>{if(innerWidth!==w){w=innerWidth;clearTimeout(tm);tm=setTimeout(draw,150)}});
+}).catch(e=>{document.getElementById('issued').textContent='The data file could not be loaded. Open this page through a web server, not by double-clicking the file.';console.error(e)});
+</script>
+</body>
+</html>

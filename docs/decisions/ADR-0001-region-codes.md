@@ -1,6 +1,6 @@
 # ADR-0001: Identify ERCOT by EIA respondent `ERCO`
 
-- Status: Proposed (verify in M1)
+- Status: Accepted (verify in M1)
 - Date: 2026-12-02
 
 ## Context

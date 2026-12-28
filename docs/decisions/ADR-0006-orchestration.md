@@ -1,6 +1,6 @@
 # ADR-0006: CLI jobs first, Airflow later
 
-- Status: Accepted
+- Status: Superseded by ADR-0007
 - Date: 2026-12-02
 
 ## Decision
