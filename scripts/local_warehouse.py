@@ -13,13 +13,12 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from urllib.parse import urlsplit
 
 import pandas as pd
 import pixeltable_pgserver
 import psycopg
 
-from energygrid.warehouse import frames, load
+from energygrid.warehouse import dbt_env, frames, load
 
 ROOT = Path(__file__).resolve().parents[1]
 DBT = ROOT / "dbt" / "energygrid"
@@ -55,16 +54,7 @@ def main() -> None:
             uri = server.get_uri()
             for name, n in load(uri, frames(ROOT / "data"), ROOT / "migrations").items():
                 print(f"raw.{name}: {n:,}")
-            url = urlsplit(uri)
-            env = {
-                **os.environ,
-                "PGHOST": url.hostname or "",
-                "PGPORT": str(url.port),
-                "POSTGRES_USER": url.username or "",
-                "POSTGRES_PASSWORD": url.password or "x",
-                "POSTGRES_DB": url.path.lstrip("/"),
-                "DBT_SEND_ANONYMOUS_USAGE_STATS": "false",
-            }
+            env = {**os.environ, **dbt_env(uri)}
             dbt = Path(sys.executable).with_name("dbt")
             subprocess.run(
                 [str(dbt), "build", "--profiles-dir", "ci"], cwd=DBT, env=env, check=True

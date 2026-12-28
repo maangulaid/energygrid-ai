@@ -8,9 +8,27 @@ from pathlib import Path
 import pandas as pd
 import psycopg
 from psycopg import sql
+from psycopg.conninfo import conninfo_to_dict
 
 GRID = "grid_hour"
 TABLES = (GRID, "weather_forecast_hour", "backtest_prediction", "demand_anomaly")
+
+
+def dbt_env(conninfo: str) -> dict[str, str]:
+    """Environment variables for dbt/energygrid/ci/profiles.yml.
+
+    The host can be a name (Windows, Docker) or a socket folder (Linux), so let libpq parse it.
+    """
+    c = conninfo_to_dict(conninfo)
+    return {
+        "PGHOST": str(c.get("host") or "localhost"),
+        "PGPORT": str(c.get("port") or 5432),
+        "POSTGRES_USER": str(c.get("user") or "postgres"),
+        "POSTGRES_PASSWORD": str(c.get("password") or "unused"),
+        "POSTGRES_DB": str(c.get("dbname") or "postgres"),
+        "DBT_SEND_ANONYMOUS_USAGE_STATS": "false",
+        "PYTHONUTF8": "1",
+    }
 
 
 def frames(data_dir: Path, region_id: str = "ERCO") -> dict[str, pd.DataFrame]:

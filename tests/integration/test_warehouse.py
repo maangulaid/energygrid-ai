@@ -7,7 +7,6 @@ import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
-from urllib.parse import urlsplit
 
 import numpy as np
 import pandas as pd
@@ -19,7 +18,7 @@ pytest.importorskip("dbt.adapters.postgres")
 
 from energygrid.datasets import load_weights  # noqa: E402
 from energygrid.sources.eia_bulk import CORE, FUELS  # noqa: E402
-from energygrid.warehouse import load  # noqa: E402
+from energygrid.warehouse import dbt_env, load  # noqa: E402
 
 pytestmark = pytest.mark.integration
 ROOT = Path(__file__).resolve().parents[2]
@@ -68,17 +67,7 @@ def _data() -> dict[str, pd.DataFrame]:
 def test_load_is_repeatable_and_dbt_gives_known_answers(uri: str) -> None:
     first = load(uri, _data(), ROOT / "migrations")
     assert load(uri, _data(), ROOT / "migrations") == first
-    url = urlsplit(uri)
-    env = {
-        **os.environ,
-        "PGHOST": url.hostname or "",
-        "PGPORT": str(url.port or 5432),
-        "POSTGRES_USER": url.username or "",
-        "POSTGRES_PASSWORD": url.password or "unused",
-        "POSTGRES_DB": url.path.lstrip("/"),
-        "DBT_SEND_ANONYMOUS_USAGE_STATS": "false",
-        "PYTHONUTF8": "1",
-    }
+    env = {**os.environ, **dbt_env(uri)}
     run = subprocess.run(
         [str(Path(sys.executable).with_name("dbt")), "build", "--profiles-dir", "ci"],
         cwd=ROOT / "dbt" / "energygrid",
